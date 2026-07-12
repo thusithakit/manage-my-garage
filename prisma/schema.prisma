@@ -1,0 +1,59 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String     @id // Maps to Clerk User ID
+  email     String     @unique
+  name      String?
+  avatarUrl String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  vehicles  Vehicle[]
+  fcmTokens FcmToken[]
+}
+
+model Vehicle {
+  id           String    @id @default(cuid())
+  make         String
+  model        String
+  year         Int?
+  licensePlate String?
+  active       Boolean   @default(false)
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses     Expense[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  vendor      String
+  date        DateTime
+  totalAmount Float
+  category    String   @default("Other") // e.g. Fuel, Maintenance, Tolls, Insurance, Other
+  receiptUrl  String?
+  rawOcrData  Json?    // Raw JSON from Gemini OCR
+  vehicleId   String
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model FcmToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
